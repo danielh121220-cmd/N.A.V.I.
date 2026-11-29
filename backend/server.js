@@ -1109,13 +1109,15 @@ function writeFirmwareConfig(ips) {
   if (!host || !fs.existsSync(fw)) return [];
   const body = `#pragma once\n\n#define SERVER_HOST "${host}"\n#define SERVER_HOSTS "${ips.slice(0, 4).join(',')}"\n#define SERVER_PORT ${config.port}\n#define TERMINAL_KEY "${config.terminalKey}"\n`;
   const done = [];
-  for (const d of ['navi_esp32_pn532', 'navi_esp32_cam']) {
+  const previo = path.join(fw, 'navi_esp32_pn532', 'mis_datos.h');
+  for (const d of ['navi_xiao_s3', 'navi_esp32_pn532', 'navi_esp32_cam']) {
     const dir = path.join(fw, d);
     if (!fs.existsSync(dir)) continue;
     const f = path.join(dir, 'servidor.h');
     const mine = path.join(dir, 'mis_datos.h');
     try {
       if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== body) fs.writeFileSync(f, body);
+      if (!fs.existsSync(mine) && d === 'navi_xiao_s3' && fs.existsSync(previo)) fs.copyFileSync(previo, mine);
       if (!fs.existsSync(mine)) fs.writeFileSync(mine, `#pragma once\n\n#define WIFI_SSID "TU_RED_WIFI"\n#define WIFI_PASS "TU_CONTRASENA_WIFI"\n\n#define WIFI_SSID_2 ""\n#define WIFI_PASS_2 ""\n\n#define WIFI_SSID_3 ""\n#define WIFI_PASS_3 ""\n\n#define TERMINAL_ID "ESP32-AULA-1"\n${d === 'navi_esp32_pn532' ? '\n#define PN532_UART 0\n' : ''}`);
       done.push(d);
     } catch (e) {}

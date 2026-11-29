@@ -209,3 +209,50 @@
 | Después de actualizar, el navegador seguía mostrando la app vieja (sin el campo Plantilla). | Cada versión cambia la caché de la app (`navi-v19`), así que la versión nueva se carga sola. |
 | Telegram solo se configuraba editando `backend/.env` y reiniciando. | El token del bot se pega en **Ajustes → Telegram**, con botón **Probar**, sin reiniciar. El bot también responde si alguien le escribe sin el enlace. |
 | Si se guardaba y probaba el token de Telegram muy rápido, podía salir un error falso. | Solo el último intento puede marcar error. |
+
+## Ronda 18 (lector v5 con XIAO ESP32S3 Sense y pantalla animada)
+
+| Problema | Corrección |
+| --- | --- |
+| El firmware nuevo no tenía dónde poner la IP y la clave: `INICIAR_NAVI` solo escribía `servidor.h` en las carpetas del lector viejo y de la ESP32-CAM. | El servidor también escribe `firmware/navi_xiao_s3/servidor.h` y, si no existe, crea su `mis_datos.h` copiando el WiFi del lector anterior. |
+| Con una pantalla grande, dibujar directo sobre ella deja parpadeo y restos del cuadro anterior. | Cada cuadro se dibuja entero en la PSRAM y se envía de una vez; el degradado y el halo se guardan aparte y solo se redibujan cuando cambian. |
+| Si la pantalla tardaba más que su turno, podía quitarle todo el tiempo a la lectura NFC (las dos corren en el mismo núcleo). | La tarea de la pantalla tiene la misma prioridad que la lectura y siempre cede al menos 5 ms por cuadro. |
+| Los textos largos ("Se enviará cuando vuelva el WiFi", nombres largos) se salían de los 240 px. | Los títulos bajan de tamaño solos (30, 22 o 17 px), los textos se acortaron y, si algo no cabe, termina en "…". |
+| El código de 6 números de la app no entraba en la parte de abajo de la pantalla. | El título sube y el código va en un recuadro de 50 px de alto. |
+| Los ojos tristes recortaban el párpado con el color del fondo sin el halo y dejaban una muesca oscura. | El recorte usa el color real del fondo en ese punto. |
+| Esperar la foto antes de mandar el toque demoraba la respuesta en pantalla. | Primero se envía el toque y después la foto; el servidor une los dos. El lector avisa cada minuto que su cámara está en línea para que el servidor espere la foto. |
+| La cámara de la XIAO y el bus I2C del PN532 podían pelear por el mismo controlador I2C. | La cámara usa el controlador 1 y el PN532 y el VL53L0X el 0 (pines D4 y D5). |
+| La fuente de la pantalla venía de una carpeta del sistema que no existe en Windows. | Las fuentes Inter (licencia OFL) van en `tools/fuentes/inter` y el simulador y el generador las usan desde ahí. |
+
+## Ronda 19 (pantalla con el estilo de la marca)
+
+| Problema | Corrección |
+| --- | --- |
+| La pantalla mostraba una cara de robot genérica (ojos grandes sobre fondo oscuro) que no se parecía a nada de N.A.V.I. | Ahora muestra a Delta, el bot de la marca, con su forma y ojos exactos de `bots.js`, el fondo claro de iOS y los colores de la app. |
+| Las animaciones se sentían mecánicas: rebote constante, ojos que se cerraban por completo para cambiar de expresión y confeti. | Las expresiones se transforman de forma continua, el cuerpo respira apenas y los saltos usan las mismas curvas de resorte que la app. Se quitó el confeti; la mascota aparece con pocos destellos. |
+| El firmware dibujaba en vertical (240×320), pero la ventana del marco de la carcasa es horizontal (50 × 38 mm). | La pantalla se usa horizontal (`TFT_ROTACION 1`, 320×240) y todo el diseño se reacomodó. |
+| El degradado del fondo mostraba franjas en los 16 bits de la pantalla. | El fondo usa tramado (dithering) ordenado de 4×4. |
+| Enviar la pantalla completa en cada cuadro tomaba unos 30 ms a 40 MHz. | Solo se envían las filas que cambiaron respecto al cuadro anterior. |
+| Al cambiar de escena, el texto viejo y el nuevo se encimaban. | El texto viejo se desvanece hacia arriba en 0,14 s y recién después entra el nuevo. |
+
+## Ronda 20: carcasa revisada en Fusion
+
+- Topes de la pantalla a 40 mm para el módulo NULLLAB girado.
+- Collar del anillo LED a 24,5 mm de radio interior: 8 LED chocaban con él.
+- Ventana de la pantalla igualada al marco (43 × 33, esquinas de 1,5 mm).
+- Hueco del pie TPU delantero derecho recuperado (lo tapaba el ala del árbol).
+- Llavero Bloom girado 7° para que no atraviese a Kuro.
+- STL del cuerpo y de la base, STEP y `.f3d` exportados de nuevo.
+- Ranura de 1,0 × 0,8 mm en el borde trasero del cuerpo para la junta TPU.
+- Accesorios TPU nuevos: bumper, junta, protector de cable USB-C, Delta antiestrés y llavero Delta irrompible. Revisados sin choques contra el cuerpo, la tapa, la base, el frente ni la electrónica.
+
+## Ronda 21: placa base rev 2.0
+
+| Problema | Corrección |
+| --- | --- |
+| La señal del anillo WS2812B salía a 3,3 V y el anillo, alimentado con 5 V, necesita al menos 3,5 V para leer un "1". | U2 (74AHCT125) sube D0 a 5 V antes de R1. |
+| El 5 V del USB llegaba sin protección al anillo y al amplificador. | Fusible reseteable F1 de 1,1 A y diodo TVS D1 (SA5.0A). |
+| Faltaba filtrado cerca del NFC, del amplificador y del nuevo U2. | C5 de 10 µF, C6 de 100 µF y C7 de 100 nF. |
+| No había indicador de energía ni puntos para medir. | LED D2 con R4, y TP1, TP2 y TP3 para 5V, 3V3 y GND. |
+| Los nombres de los pines de J2, J3 y J4 quedaban fuera del borde de la placa. | J3 se movió y los nombres se reacomodaron dentro de la placa. |
+| La cara de abajo casi no tenía diseño. | Delta grande con anillo, "N.A.V.I", QR al repositorio, créditos y mapa de conectores, espejados para leerse por detrás. |

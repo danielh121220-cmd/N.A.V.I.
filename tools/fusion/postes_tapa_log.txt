@@ -1,0 +1,4 @@
+componente Tapa trasera panal cuerpo Tapa trasera volumen0 41.24
+volumen1 41.559 zmax 5.5 cuerpos 1
+stl C:\Users\hered\OneDrive\Escritorio\NAVI\hardware\cad\v5_delta_pro_plus\tapa_trasera_panal.stl
+OK

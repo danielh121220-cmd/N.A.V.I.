@@ -10,3 +10,12 @@ tools/video/node_modules/
 backend/data-demo/
 firmware/*/servidor.h
 firmware/*/mis_datos.h
+__pycache__/
+*.blend
+*.blend1
+hardware/cad/v5_delta_pro_plus/prev_*.png
+hardware/cad/v5_delta_pro_plus/video/
+hardware/cad/v5_delta_pro_plus/para_blender/
+tools/simulador_pantalla/salida/
+Documentos para mañana/
+Respaldo de datos*/

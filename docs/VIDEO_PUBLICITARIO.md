@@ -49,3 +49,19 @@ Necesita Node.js, Python con numpy y scipy, y ffmpeg.
 4. `node render.js NAVI_anuncio.mp4` dibuja el video cuadro por cuadro (las escenas 3D tardan unos segundos por cuadro) y lo une con el audio.
 
 Para ver un cuadro suelto: `node preview.js 15.8` lo guarda en la carpeta `prev`.
+
+## Versión v1.5 (lector Delta)
+
+Archivo final: `docs/NAVI_anuncio_v15.mp4` (1920×1080, 30 fps, 79 s). Es el mismo guion, la misma música y los mismos títulos, pero el lector, el llavero y la cámara ahora son el modelo real de la carcasa Delta v1.5:
+
+| Tiempo | Qué cambió |
+| --- | --- |
+| 0:03 | El lector Delta en su base, sobre un escritorio, con la luz de la mañana |
+| 0:12 | El llavero Delta toca el difusor; la pantalla muestra la animación de N.A.V.I ("Acerca tu llavero" → "Leyendo" → "¡Hola, Daniel! · A tiempo") y se prende la luz verde |
+| 0:17 | El lector girando con el árbol de llaveros de las mascotas |
+| 0:33 | Un solo lector: se abre el obturador, se ve la cámara y sale el flash al confirmar |
+| 0:56 | El llavero Delta mostrando su chip NFC |
+
+Los archivos para volver a generarlo están en `tools/video_v15` (los modelos están en `tools/video_v15/stl`). La pantalla del lector usa la misma animación de N.A.V.I que `docs/NAVI_pantalla_animaciones.mp4`. Se genera igual que el original: `npm install`, `npx playwright install chromium`, `python extraer_pantalla.py` (saca los cuadros de la animación), `python music.py` y `node render.js NAVI_anuncio_v15.mp4`.
+
+El video del lector v1.5 (`docs/NAVI_v15_promocional.mp4`) ahora muestra la placa de baquelita en 3D: gira por el lado de componentes y se voltea para mostrar el cobre.

@@ -16,7 +16,21 @@
 Adafruit_VL53L0X lox;
 #endif
 
-#define FIRMWARE "lector-3.8"
+#ifndef USE_RING
+#define USE_RING 0
+#endif
+#ifndef USE_FACE
+#define USE_FACE 0
+#endif
+#if USE_RING
+#include <Adafruit_NeoPixel.h>
+Adafruit_NeoPixel ring(RING_LEDS, PIN_RING, NEO_GRB + NEO_KHZ800);
+#endif
+uint32_t lastBreath = 0;
+uint32_t lastBlink = 0;
+uint32_t blinkUntil = 0;
+
+#define FIRMWARE "lector-3.9"
 #define DISCOVERY_PORT 41234
 #define QUEUE_FILE "/cola.csv"
 
@@ -215,10 +229,31 @@ void setClock(uint32_t epoch) {
   settimeofday(&tv, nullptr);
 }
 
+void ringFill(uint8_t r, uint8_t g, uint8_t b) {
+#if USE_RING
+  for (int i = 0; i < RING_LEDS; i++) ring.setPixelColor(i, ring.Color(r, g, b));
+  ring.show();
+#endif
+}
+
+void ringBreath() {
+#if USE_RING
+  if (millis() - lastBreath < 40) return;
+  lastBreath = millis();
+  float k = 0.5f - 0.5f * cosf(millis() / 1100.0f);
+  uint8_t v = 6 + (uint8_t)(k * 34);
+  ringFill(v / 3, v / 2, v);
+#endif
+}
+
 void leds(bool g, bool y, bool r) {
   digitalWrite(PIN_LED_GREEN, g);
   digitalWrite(PIN_LED_YELLOW, y);
   digitalWrite(PIN_LED_RED, r);
+  if (g) ringFill(0, 200, 60);
+  else if (y) ringFill(200, 140, 0);
+  else if (r) ringFill(220, 0, 0);
+  else ringFill(0, 0, 0);
 }
 
 void beepOk() {
@@ -254,6 +289,29 @@ void oled(const String &a, const String &b, const String &c) {
   display.display();
 }
 
+void drawFace(bool closed, const char *hhmm) {
+  if (!oledOk) return;
+  display.clearDisplay();
+  if (closed) {
+    display.fillRoundRect(34, 30, 22, 5, 2, SSD1306_WHITE);
+    display.fillRoundRect(72, 30, 22, 5, 2, SSD1306_WHITE);
+  } else {
+    display.fillRoundRect(36, 10, 18, 38, 9, SSD1306_WHITE);
+    display.fillRoundRect(74, 10, 18, 38, 9, SSD1306_WHITE);
+  }
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(4, 56);
+  display.print(F("ACERCA TU LLAVERO"));
+  display.setCursor(98, 0);
+  display.print(hhmm);
+  if (WiFi.status() != WL_CONNECTED) {
+    display.setCursor(0, 0);
+    display.print(F("SIN RED"));
+  }
+  display.display();
+}
+
 void drawIdle() {
   char hhmm[6] = "--:--";
   if (timeValid()) {
@@ -263,6 +321,10 @@ void drawIdle() {
     strftime(hhmm, sizeof(hhmm), "%H:%M", &t);
   }
   int pending = queueCount;
+  if (USE_FACE && nfcOk && !pending) {
+    drawFace(false, hhmm);
+    return;
+  }
   oled(nfcOk ? "ACERQUE" : "SIN LECTOR", nfcOk ? "SU TARJETA" : "REVISE PN532", String(hhmm) + (pending ? "  cola: " + String(pending) : ""));
 }
 
@@ -967,6 +1029,11 @@ void setup() {
   pinMode(PIN_LED_RED, OUTPUT);
   pinMode(PIN_CAM_TRIGGER, OUTPUT);
   digitalWrite(PIN_CAM_TRIGGER, LOW);
+#if USE_RING
+  ring.begin();
+  ring.setBrightness(RING_BRIGHT);
+  ring.show();
+#endif
   leds(true, true, true);
   sessionId = esp_random() % 100000;
   Serial.println("Preparando la memoria (la primera vez tarda hasta 30 s)...");
@@ -1043,6 +1110,19 @@ void loop() {
   if (!feedbackUntil && !waitingSince && millis() - lastIdleDraw > 20000) {
     lastIdleDraw = millis();
     drawIdle();
+  }
+  if (!feedbackUntil && !waitingSince && nfcOk) {
+    ringBreath();
+    if (USE_FACE && !queueCount) {
+      if (!blinkUntil && millis() - lastBlink > 4200) {
+        lastBlink = millis();
+        blinkUntil = millis() + 140;
+        drawFace(true, "");
+      } else if (blinkUntil && millis() > blinkUntil) {
+        blinkUntil = 0;
+        drawIdle();
+      }
+    }
   }
   if (!nfcOk) {
     if (millis() - lastNfcTry > 5000) {

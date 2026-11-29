@@ -1,165 +1,171 @@
-# Conexiones del terminal N.A.V.I
+# Conexiones del lector N.A.V.I v5 (XIAO ESP32S3 Sense)
 
-Todos los pines están en `firmware/navi_esp32_pn532/config.h` por si necesitas cambiarlos.
+Este es el lector actual, el de la carcasa triangular Delta. Todos los pines están en `firmware/navi_xiao_s3/config.h` por si necesitas cambiarlos.
 
 ![Diagrama de conexiones](conexiones.png)
 
-Versión vectorial para imprimir: `conexiones.svg`.
+Versión vectorial para imprimir: `conexiones.svg`. El primer lector (ESP32 DevKit con OLED) está en [`legado/CONEXIONES_V1_ESP32.md`](legado/CONEXIONES_V1_ESP32.md).
 
-**Antes de conectar:** arma todo con el ESP32 desconectado del USB, revisa dos veces 5V, 3.3V y GND, y conecta el USB al final.
+**Antes de conectar:** arma todo con la XIAO desconectada del USB, revisa dos veces 5V, 3V3 y GND, y conecta el USB al final. La XIAO trabaja a 3,3 V: nunca le llegues con 5 V a un pin D.
 
-## 1. Switches del PN532 (modo I2C)
+## 1. Resumen de pines
+
+| Pin de la XIAO | GPIO | Va a | Notas |
+| --- | --- | --- | --- |
+| D0 | 1 | DIN del anillo WS2812B | Con resistencia de 330 Ω en serie, cerca del anillo |
+| D1 | 2 | BCLK del MAX98357A | Audio I2S |
+| D2 | 3 | LRC del MAX98357A | Audio I2S |
+| D3 | 4 | DIN del MAX98357A | Audio I2S |
+| D4 | 5 | SDA del PN532 y del VL53L0X | Bus I2C compartido |
+| D5 | 6 | SCL del PN532 y del VL53L0X | Bus I2C compartido |
+| D6 | 43 | CS de la pantalla | |
+| D7 | 44 | DC de la pantalla | |
+| D8 | 7 | SCL (SCK) de la pantalla | En la XIAO está impreso como SCK |
+| D9 | 8 | BLK de la pantalla | Brillo por PWM: se atenúa en reposo |
+| D10 | 9 | SDA (MOSI) de la pantalla | En la XIAO está impreso como MOSI |
+| 5V | – | Anillo y amplificador | Viene directo del USB-C |
+| 3V3 | – | PN532, VL53L0X y pantalla | Regulador de la XIAO |
+| GND | – | Todos | Todas las tierras unidas |
+
+La cámara OV2640 viene en la placa Sense y se encaja en su conector: no usa ningún pin D.
+
+## 2. Pantalla IPS ST7789 2.0" (240×320, SPI)
+
+| Pantalla | XIAO |
+| --- | --- |
+| GND | GND |
+| VCC | 3V3 |
+| SCL | D8 |
+| SDA | D10 |
+| RES | 3V3 (el firmware no usa pin de reset) |
+| DC | D7 |
+| CS | D6 |
+| BLK | D9 |
+
+- La pantalla va **horizontal** (320×240), como la ventana del marco de la carcasa. Si la imagen sale de cabeza, cambia `TFT_ROTACION` a `3` en `config.h`.
+- Si la pantalla muestra los colores invertidos (fondo blanco en vez de azul oscuro), cambia `TFT_INVERTIR` a `false` en `config.h`.
+- Si sale corrida o con ruido, baja `TFT_SPI_HZ` a `27000000`. Con cables cortos (menos de 10 cm) puedes probar `80000000` para animaciones aún más fluidas.
+
+## 3. Lector NFC PN532 V3 (I2C)
 
 | Switch | Posición |
 | :---: | :---: |
-| 1 | **ON** (arriba, hacia la palabra ON) |
+| 1 | **ON** |
 | 2 | **OFF** |
 
-Así queda en modo I2C. Con los dos en OFF queda en UART (sección "Plan B"). Con 1 OFF y 2 ON queda en SPI, que el lector no usa. Cambia los switches con el módulo apagado. Desde lector-3.8 el lector detecta solo si el PN532 está en I2C o en UART, y el Monitor serie dice cuál encontró: `PN532 v1.6 listo por UART`.
-
-## 2. Lector: ESP32 + PN532 + OLED + LEDs + buzzer
-
-| Componente | Pin del componente | Pin del ESP32 | Notas |
-| --- | --- | --- | --- |
-| PN532 | VCC | 5V (VIN) | |
-| PN532 | GND | GND | |
-| PN532 | SDA | GPIO 21 | Bus I2C compartido |
-| PN532 | SCL | GPIO 22 | Bus I2C compartido |
-| PN532 | IRQ | GPIO 26 | Recomendado |
-| PN532 | RSTO | GPIO 27 | Recomendado |
-| OLED SSD1306 | VCC | 3.3V | |
-| OLED SSD1306 | GND | GND | |
-| OLED SSD1306 | SDA | GPIO 21 | |
-| OLED SSD1306 | SCL | GPIO 22 | |
-| LED verde (puntual) | ánodo (+) | GPIO 18 | Resistencia 220 Ω a GND |
-| LED amarillo (atraso, revisión, sin red) | ánodo (+) | GPIO 5 | Resistencia 220 Ω a GND |
-| LED rojo (tarjeta no registrada, error) | ánodo (+) | GPIO 19 | Resistencia 220 Ω a GND |
-| Buzzer pasivo | + | GPIO 4 | – a GND |
-| Disparo de cámara | cable | GPIO 25 | Va al GPIO 13 del ESP32-CAM |
-
-Notas del PN532:
-
-- El bus I2C (SDA y SCL) lo comparten el PN532, la OLED y el VL53L0X: los tres van a los mismos GPIO 21 y 22.
-- Si después de cambiar los switches el lector no aparece, desconecta y vuelve a conectar la alimentación: el PN532 solo lee los switches al encender.
-- Con el ESP32 encendido y sin tarjeta, mide con un multímetro entre SDA y GND: debe marcar unos 3,3 V. Si marca 5 V, pasa el VCC del PN532 al pin 3V3 del ESP32 para no forzar sus entradas (lee un poco menos lejos, pero funciona igual).
-- La antena del PN532 es la zona del recuadro impreso. No pongas metal ni cables por delante; la tarjeta se lee hasta unos 3 a 5 cm.
-- Si el PN532 está lejos del ESP32, usa cables de menos de 20 cm para el I2C.
-
-### Plan B: PN532 por UART
-
-Si el Monitor serie dice `PN532 no detectado` aunque los switches y los cables estén bien, conéctalo por UART. Con el ESP32 suele ser más estable y deja el bus I2C solo para la pantalla.
-
-| Paso | Qué hacer |
+| PN532 | XIAO |
 | --- | --- |
-| Switches | **1 en OFF y 2 en OFF** |
-| Pin SDA/TXD del PN532 | **GPIO 16** (RX2) |
-| Pin SCL/RXD del PN532 | **GPIO 17** (TX2) |
-| VCC y GND | Igual que antes |
-| `mis_datos.h` | No hace falta cambiar nada: desde lector-3.8 el lector prueba UART e I2C al encender y usa el que responda |
-
-La pantalla OLED sigue en GPIO 21 y 22.
-
-## 3. Cámara: ESP32-CAM
-
-Desde camara-3.2 la cámara funciona **solo con WiFi**: en cada toque el servidor le pide la foto. Desde camara-3.5 la cámara deja abierta una conexión con el servidor y recibe el pedido por ahí, así funciona en cualquier red. El cable de disparo de abajo es opcional (la foto sale unos milisegundos antes). Lo único obligatorio es su fuente de 5 V.
-
-| Desde | Hacia | Notas |
-| --- | --- | --- |
-| GPIO 25 del lector | GPIO 13 del ESP32-CAM | Pulso de disparo en el momento del toque |
-| GND del lector | GND del ESP32-CAM | **Obligatorio**: sin tierra común el disparo no funciona |
-| Fuente 5 V 2 A | 5V y GND del ESP32-CAM | Fuente propia y estable |
-
-No uses tarjeta microSD en el ESP32-CAM: el GPIO 13 también es un pin de la SD.
-
-## 4. Sensor de presencia VL53L0X (opcional)
-
-| VL53L0X | ESP32 |
-| --- | --- |
-| VIN | 3.3V |
+| VCC | 3V3 |
 | GND | GND |
-| SDA | GPIO 21 |
-| SCL | GPIO 22 |
+| SDA | D4 |
+| SCL | D5 |
+| IRQ y RSTO | Sin conectar |
 
-Después pon `#define USE_PRESENCE_SENSOR 1` en `config.h`. Ajusta `PRESENCE_MM` (650 mm por defecto) a la distancia a la que se para la persona frente al lector.
+- Cambia los switches con todo apagado: el PN532 solo los lee al encender.
+- La antena es el recuadro impreso. No pongas metal ni cables por delante. En la carcasa va justo detrás del difusor de la zona de toque.
+- Usa cables de menos de 15 cm para el I2C.
+- Si la XIAO se reinicia al acercar un llavero, alimenta el PN532 desde 5V (su placa tiene regulador propio) y mide con el multímetro entre SDA y GND: debe marcar unos 3,3 V. Si marca 5 V, vuelve a 3V3.
 
-## 5. Grabar las tarjetas con el PN532 (sin celular)
+## 4. Sensor de presencia VL53L0X
 
-El mismo lector graba las tarjetas, así ningún estudiante ni docente necesita un celular con NFC.
-
-**Tarjetas recomendadas:** NTAG213 (144 bytes) o NTAG215. Las MIFARE Classic que vienen con algunos kits sirven para marcar asistencia, pero no guardan la credencial: el lector muestra `USE TARJETA · NTAG213 O NTAG215`.
-
-**Tarjeta de un estudiante ya registrado:**
-
-1. En la app: **Estudiantes → (estudiante) → Tarjeta y acceso → Grabar con el lector del aula**.
-2. La app muestra una cuenta regresiva de 90 segundos.
-3. El estudiante deja su tarjeta **quieta** sobre el lector hasta oír dos bips. La pantalla dice `GRABANDO`, luego `GRABADA · TARJETA LISTA`.
-4. El lector vuelve a leer lo que grabó y lo compara antes de avisar al servidor. En la app aparece "Tarjeta grabada".
-
-**Tarjeta nueva o de reemplazo:** usa **Tarjeta nueva con el lector**. La próxima tarjeta que no sea de otro estudiante queda asignada a ese estudiante y se graba en el mismo toque. La tarjeta anterior deja de servir.
-
-Mientras la grabación espera, los demás estudiantes pueden seguir marcando con normalidad.
-
-Qué se graba en la tarjeta: un enlace a la ficha de emergencia (si el representante lo autorizó) y la credencial firmada `NAVI1.código.versión.firma`. La firma la calcula el servidor con una clave que nunca sale de él.
-
-| Pantalla | Qué hacer |
+| VL53L0X | XIAO |
 | --- | --- |
-| `NO GRABO · SE MOVIO` | La tarjeta se movió. Vuelve a acercarla y déjala quieta. |
-| `NO GRABO · VERIFICACION` | Se grabó, pero al releer no coincidió. Vuelve a acercarla; si se repite, cambia la tarjeta. |
-| `NO GRABO · MUY GRANDE` | El enlace del servidor es muy largo para la tarjeta. Usa la IP del servidor, no un nombre largo. |
-| `USE TARJETA · NTAG213 O NTAG215` | La tarjeta no es NTAG. Cámbiala. |
+| VIN | 3V3 |
+| GND | GND |
+| SDA | D4 |
+| SCL | D5 |
 
-## 6. Primera vez en el lector: nace la mascota y se crea la cuenta
+Va mirando al frente, por la ventana de la carcasa. Sirve para dos cosas: despertar la pantalla cuando alguien se acerca y la regla "una presencia, una tarjeta". `PRESENCE_MM` (650 mm) es la distancia a la que se activa. Si no lo conectas, el lector funciona igual, solo que no se duerme ni se despierta solo.
 
-1. La primera vez que un estudiante marca asistencia, la pantalla muestra **su mascota** (32×32 píxeles) y `NACIO LUMI! · CODIGO APP: 482193`.
-2. En cualquier celular (con o sin NFC, Android o iPhone) abre la app, elige **Estudiante → Usar el lector del aula** y escribe el código de 6 números. Sirve una sola vez y vence en 12 horas, así puede crear la cuenta en el recreo o en casa.
-3. Crea un PIN de 4 números. Desde ese momento la cuenta queda guardada en la base de datos y **el lector ya no vuelve a mostrar códigos**: cada día solo saluda (`HOLA MATEO · A TIEMPO`) con su mascota.
-4. La sesión del celular dura todo el año lectivo y se renueva sola cada vez que abre la app.
-5. Si cambia de celular u olvida el PIN, el docente toca **Restablecer PIN y celulares**: el siguiente toque en el lector vuelve a mostrar un código, una sola vez.
+## 5. Anillo WS2812B ×12 + LED de estado
 
-Mientras el estudiante no crea su cuenta, cada toque muestra un código nuevo y el anterior deja de servir.
-
-La cuenta del estudiante es distinta a la del docente: no usa correo ni contraseña, solo ve su asistencia, su mascota y su ficha, y no puede ver a otros estudiantes ni cambiar nada del curso.
-
-### La vida de la mascota en el lector
-
-| Pantalla | Cuándo |
+| Anillo | XIAO |
 | --- | --- |
-| Mascota feliz + `HOLA MATEO · A TIEMPO` | Llegó a tiempo |
-| Mascota + `HOLA MATEO · ME SALVASTE!` | Volvió después de 2 o más faltas seguidas: recupera todos los corazones |
-| `HOLA MATEO · ELIGE MASCOTA` (sin dibujo) | Su mascota se fue por 5 faltas seguidas sin justificar; debe elegir un huevo nuevo en la app |
-| `NACIO BOLT! · CODIGO APP` | Su mascota se fue y aún no tenía cuenta: recibe un huevo nuevo automáticamente |
+| DIN | D0, con resistencia de 330 Ω en serie |
+| 5V | 5V |
+| GND | GND |
 
-## 7. Direcciones I2C esperadas
+- El LED de estado (un WS2812B suelto, detrás de la guía de luz) va encadenado: **DOUT del anillo → DIN del LED de estado**, más 5V y GND. El firmware lo maneja como el LED número 13.
+- Pon un condensador de 1000 µF (6,3 V o más) entre 5V y GND junto al anillo, con la pata negativa a GND.
+- El brillo general está en `BRILLO_LEDS` (90 %). Bájalo si los LEDs encandilan en el aula.
 
-Si cargas el ejemplo *I2C Scanner* deberías ver:
+## 6. Amplificador MAX98357A + parlante
+
+| MAX98357A | XIAO |
+| --- | --- |
+| LRC | D2 |
+| BCLK | D1 |
+| DIN | D3 |
+| GAIN | Sin conectar (9 dB) |
+| SD | Sin conectar (encendido, mono) |
+| GND | GND |
+| VIN | 5V |
+
+El parlante de 8 Ω y 20 mm va a los bornes + y − del amplificador. El volumen está en `VOLUMEN` (60 de 100).
+
+## 7. Alimentación
+
+Usa un cargador USB-C de **5 V y 2 A** y un cable corto de buena calidad.
+
+| Parte | Rail | Consumo aproximado |
+| --- | --- | --- |
+| XIAO con WiFi y cámara | 3V3 (interno) | 250 a 350 mA |
+| PN532 leyendo | 3V3 | 100 a 150 mA |
+| Pantalla con luz al máximo | 3V3 | 40 a 70 mA |
+| VL53L0X | 3V3 | 20 mA |
+| Anillo + LED de estado (con los colores del firmware) | 5V | 60 a 350 mA |
+| Amplificador en un sonido | 5V | hasta 250 mA |
+
+Los números son estimados para planificar, no medidos en el lector.
+
+## 8. Direcciones I2C esperadas
+
+Al encender, el Monitor serie lista lo que encontró en el bus:
 
 - `0x24`: PN532
-- `0x3C`: OLED
-- `0x29`: VL53L0X (si lo conectaste)
+- `0x29`: VL53L0X
 
-## 8. Configurar y subir el firmware
+## 9. Grabar los llaveros con el mismo lector
 
-1. Arranca el servidor con `INICIAR_NAVI.bat`. Al iniciar, el servidor escribe `servidor.h` en las dos carpetas del firmware con la IP de tu PC, el puerto y la clave de terminal. También crea `mis_datos.h` si no existe. `config.h` usa los dos solo.
-2. En **ambas** carpetas abre `mis_datos.h` y escribe solo `WIFI_SSID` y `WIFI_PASS`. Deja el mismo `TERMINAL_ID` en el lector y en la cámara: así el servidor sabe que van juntos.
-3. En Arduino IDE instala las librerías **Adafruit PN532**, **Adafruit SSD1306**, **Adafruit GFX** y **ArduinoJson** (y **Adafruit VL53L0X** si usas el sensor).
-4. Sube `navi_esp32_pn532.ino` al ESP32 (placa *ESP32 Dev Module*, **Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)**, porque con la partición por defecto no cabe) y `navi_esp32_cam.ino` al ESP32-CAM (placa *AI Thinker ESP32-CAM*).
-5. En **Lector → Hardware conectado** deben aparecer el lector y la cámara como "En línea".
+Funciona igual que antes, ahora con animación:
 
-Si la IP de la PC cambia, el lector y la cámara buscan el servidor solos en la red; no hace falta volver a programarlos. La guía paso a paso está en [`PROBAR_CON_LOS_MODULOS.md`](../PROBAR_CON_LOS_MODULOS.md).
+1. En la app: **Estudiantes → (estudiante) → Tarjeta y acceso → Grabar con el lector del aula**.
+2. El estudiante deja el llavero quieto. La pantalla muestra **Grabando llavero · No lo retires**.
+3. Si sale bien: Delta salta feliz, ✓ **¡Llavero listo!** y una melodía de cuatro notas. Si falla: Delta triste, ✕ **No se grabó** y el motivo (`Se movió el llavero`, `No se pudo verificar`, `No es un llavero NTAG`).
 
-## 9. Qué significa cada señal del lector
+Usa llaveros **NTAG213** o NTAG215.
 
-| LED y sonido | Pantalla | Significado |
-| --- | --- | --- |
-| Verde, bip agudo | HOLA MATEO · A TIEMPO | Registrado puntual |
-| Amarillo, bip medio | HOLA MATEO · ATRASO | Registrado con atraso |
-| Amarillo | REGISTRO EN REVISION | Registrado, pero el docente debe revisarlo |
-| Amarillo | YA MARCO 07:02 | Ya había marcado hoy (si aún no tiene cuenta, también muestra su código) |
-| Verde | Mascota + NACIO LUMI! + código | Primer registro del estudiante: nació su mascota |
-| Verde o amarillo | Mascota + ME SALVASTE! | Volvió después de varias faltas seguidas |
-| Verde o amarillo | ELIGE MASCOTA | Su mascota se fue; elige otra en la app |
-| Verde, dos bips | GRABADA · TARJETA LISTA | La tarjeta se grabó y se comprobó |
-| Rojo | NO GRABO | No se pudo grabar (ver sección 5) |
-| Amarillo | GUARDADO · SIN RED | Sin WiFi: se guardó y se enviará solo |
-| Rojo, tono grave | TARJETA NO REGISTRADA | Tarjeta desconocida (aparece en la app para registrarla) |
-| Rojo | CLAVE INCORRECTA | `TERMINAL_KEY` no coincide con el servidor |
+## 10. Qué muestra la pantalla
+
+La pantalla muestra a Delta, el bot de la marca, con el estilo de la app.
+
+| Pantalla | Cuándo | Anillo | Sonido |
+| --- | --- | --- | --- |
+| Delta aparece con rebote, "N.A.V.I · Toca. Listo." | Al encender | Barrido azul | Arpegio de inicio |
+| Delta mira de lado a lado, "Conectando al WiFi" | Mientras se conecta | Cometa azul rápido | – |
+| Delta parpadea, mira y respira, "Acerca tu llavero" | Esperando | Cometa azul lento que respira | – |
+| Delta salta y sonríe, "¡Hola!" | Alguien se acerca (VL53L0X) | Cometa celeste | Opcional (`SONAR_AL_ACERCARSE`) |
+| Delta dormido con una luna, pantalla tenue | 90 s sin nadie (solo con VL53L0X) | Respiración muy suave | – |
+| Delta mira al lector, "Leyendo tu llavero" | Al detectar un llavero | Cometa blanco | Tic corto |
+| Salto, ojos `^ ^`, brillo verde, ✓ "A tiempo" y su mascota | A tiempo | Barrido verde | Tres notas que suben |
+| Delta preocupado, brillo naranja, "Atraso" | Atraso | Barrido ámbar | Dos notas que bajan |
+| Delta pensando, "En revisión" | El docente debe revisar | Barrido ámbar | Dos notas que bajan |
+| Guiño, "¡Ya marcaste!" | Ya marcó hoy | Pulsos azules | Doble bip |
+| Delta confundido que niega, brillo rojo, "Avisa a tu docente" | Llavero no registrado | Parpadeo rojo | Tono grave |
+| Nube tachada, "Guardado" | Sin WiFi o sin servidor: se envía después | Respiración morada | Tres notas que bajan |
+| Su mascota con destellos y el código en 6 casillas | Nació su mascota (primer toque) | Arcoíris | Arpegio de seis notas |
+| Cruz roja que late, "Ficha médica" | Llavero de emergencia | Parpadeo rojo | Tono grave |
+| Delta triste, "Revisa los cables" | El PN532 no responde | Parpadeo rojo | Tono grave |
+
+El LED de estado indica la red: verde en línea, ámbar sin servidor, rojo sin WiFi y azul pulsante buscando.
+
+La vista previa de todas las animaciones está en [`PANTALLA_Y_ANIMACIONES.md`](PANTALLA_Y_ANIMACIONES.md).
+
+## 11. Configurar y subir el firmware
+
+La guía paso a paso está en [`PROBAR_CON_LOS_MODULOS.md`](../PROBAR_CON_LOS_MODULOS.md). En corto:
+
+1. Abre `INICIAR_NAVI.bat`: escribe `servidor.h` en `firmware/navi_xiao_s3` y crea `mis_datos.h` (si ya tenías el del lector anterior, copia tu WiFi).
+2. En Arduino IDE: placa **XIAO_ESP32S3**, **PSRAM: OPI PSRAM**.
+3. Librerías: **LovyanGFX**, **Adafruit PN532**, **Adafruit NeoPixel**, **Adafruit VL53L0X** y **ArduinoJson**.
+4. Sube `navi_xiao_s3.ino`.

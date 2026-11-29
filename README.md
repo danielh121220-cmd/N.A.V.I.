@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/ESP32-PN532_NFC-0A5BD8?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32 + PN532">
+  <img src="https://img.shields.io/badge/XIAO_ESP32--S3-PN532_NFC-0A5BD8?style=for-the-badge&logo=espressif&logoColor=white" alt="XIAO ESP32-S3 + PN532">
   <img src="https://img.shields.io/badge/Node.js-22-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 22">
   <img src="https://img.shields.io/badge/SQLite-integrada-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/App-PWA_%2B_Android-141414?style=for-the-badge&logo=android&logoColor=white" alt="PWA y Android">
@@ -74,8 +74,8 @@ Ningún sistema barato impide al 100 % que un amigo pase la tarjeta de otro. N.A
 
 | Parte | Qué hace |
 | --- | --- |
-| **Lector** (ESP32 + PN532 + OLED) | Lee la tarjeta, avisa a la cámara y muestra el resultado en ~1 segundo. Si se cae el WiFi guarda los registros con su hora y los envía después. |
-| **Cámara** (ESP32-CAM) | Toma una foto en el momento del toque. Si sale negra (cámara tapada) el registro queda para revisión. |
+| **Lector** (XIAO ESP32S3 Sense + PN532 + pantalla ST7789) | Lee el llavero y responde en ~1 segundo con Delta animado en la pantalla, el anillo de luz y una melodía. Si se cae el WiFi guarda los registros con su hora y los envía después. |
+| **Cámara** (OV2640 de la XIAO Sense) | Toma una foto en el momento del toque. Si sale negra (cámara tapada) el registro queda para revisión. |
 | **Servidor** (Node.js + SQLite) | Clasifica puntual o atraso, marca ausentes al pasar el límite, detecta señales raras y avisa a los representantes. |
 | **Ficha médica de emergencia** | Alergias, condiciones, medicamentos y contactos. Quien acerque su celular a la tarjeta ve qué hacer; el colegio y el representante reciben un aviso. |
 | **App web instalable** | Estilo iOS (claro y oscuro), panel en vivo con anillos, pase de lista por excepción, revisión con fotos, estudiantes, simulador del lector, reportes CSV y ajustes. |
@@ -84,22 +84,34 @@ Ningún sistema barato impide al 100 % que un amigo pase la tarjeta de otro. N.A
 <a id="hardware"></a>
 
 <p align="center">
-  <img src="docs/readme/hardware.png" alt="Lector por dentro, cámara y llaveros NFC impresos en 3D" width="100%">
+  <img src="docs/readme/hardware.png" alt="Lector Delta v5, su pantalla animada y los llaveros NFC impresos en 3D" width="100%">
 </p>
 
-La carcasa del lector, la caja de la cámara, el soporte de mesa con ganchos y un llavero de una sola pieza para cada bot están en [`hardware/cad`](hardware/cad) (STEP y STL, listos para imprimir).
+<p align="center">
+  <img src="docs/img/publicidad/01_NAVI_lector_heroe.jpg" alt="Lector Delta sobre su base" width="32%">
+  <img src="docs/img/publicidad/03_NAVI_toque_llavero.jpg" alt="Llavero Delta acercándose al lector, anillo verde encendido" width="32%">
+  <img src="docs/img/publicidad/07_NAVI_edicion_TPU.jpg" alt="Lector con bumper TPU, Delta antiestrés y llavero irrompible" width="32%">
+</p>
+<p align="center">
+  <img src="docs/img/publicidad/06_NAVI_familia_completa.jpg" alt="Lector, árbol de mascotas, Delta antiestrés y llavero TPU" width="49%">
+  <img src="docs/img/publicidad/04_NAVI_vista_explosionada.jpg" alt="Vista explosionada del lector con su electrónica" width="49%">
+</p>
+
+El lector Delta v5 (con base magnética, soporte de pared y árbol de mascotas) está en [`hardware/cad/v5_delta_pro_plus`](hardware/cad/v5_delta_pro_plus), con el modelo de Fusion, el STEP y los STL listos para imprimir. En [`hardware/cad`](hardware/cad) están también el exhibidor de mesa con ganchos y un llavero de una sola pieza para cada bot.
 
 | | |
 | --- | --- |
 | Materiales y costos | [`docs/LISTA_DE_MATERIALES.md`](docs/LISTA_DE_MATERIALES.md) |
 | Conexiones y esquemático | [`docs/CONEXIONES_Y_ESQUEMATICO.md`](docs/CONEXIONES_Y_ESQUEMATICO.md) |
 | Carcasa, soporte y llaveros | [`docs/CARCASA_Y_LLAVEROS.md`](docs/CARCASA_Y_LLAVEROS.md) |
-| Programar el ESP32 | [`PROBAR_CON_LOS_MODULOS.md`](PROBAR_CON_LOS_MODULOS.md) |
+| Pantalla y animaciones | [`docs/PANTALLA_Y_ANIMACIONES.md`](docs/PANTALLA_Y_ANIMACIONES.md) |
+| Placa base (PCB) | [`docs/PCB_PLACA_BASE.md`](docs/PCB_PLACA_BASE.md) |
+| Programar el lector | [`PROBAR_CON_LOS_MODULOS.md`](PROBAR_CON_LOS_MODULOS.md) |
 
 <details>
 <summary><b>Ver el diagrama de conexiones</b></summary>
 <br>
-<p align="center"><img src="docs/conexiones.png" alt="Diagrama de conexiones del ESP32 con el PN532 por UART" width="100%"></p>
+<p align="center"><img src="docs/conexiones.png" alt="Diagrama de conexiones del lector v5 con la XIAO ESP32S3 Sense" width="100%"></p>
 </details>
 
 ## Probarlo ya
@@ -134,7 +146,7 @@ La carcasa del lector, la caja de la cámara, el soporte de mesa con ganchos y u
 proyecto con pn532/
 ├── INICIAR_NAVI.bat            Sistema real: inicia el servidor y abre la app
 ├── INICIAR_NAVI_DEMO.bat       Demostración con datos de ejemplo (base de datos aparte)
-├── PROBAR_CON_LOS_MODULOS.md   Guía para conectar y programar el ESP32
+├── PROBAR_CON_LOS_MODULOS.md   Guía para conectar y programar el lector
 ├── COMPARTIR_EN_CELULAR.bat    Enlace HTTPS temporal para instalar la app en el celular
 ├── backend/                    Servidor (Node.js 22.13 o más nuevo, sin nada que compilar)
 │   ├── server.js               API REST + WebSocket
@@ -146,9 +158,11 @@ proyecto con pn532/
 │   ├── data/ y data-demo/      Datos reales y de la demostración (se crean solos)
 │   └── public/                 App web instalable (PWA)
 ├── android/                    App de Android (NFC nativo, demostración con el código 12122008)
-├── firmware/                   Lector ESP32 + PN532 y cámara ESP32-CAM
-├── hardware/cad/               Carcasa, caja de la cámara, soporte y llaveros (STEP y STL)
-├── tools/                      Scripts para generar el APK, la demostración y el video
+├── firmware/
+│   ├── navi_xiao_s3/           Lector actual: XIAO ESP32S3 Sense, pantalla animada, NFC, luz, sonido y cámara
+│   └── navi_esp32_pn532/ y navi_esp32_cam/   Primer lector (ESP32 DevKit + OLED + ESP32-CAM)
+├── hardware/cad/               Lector Delta v5, llaveros y exhibidor (STEP, STL y Fusion)
+├── tools/                      APK, demostración, video, fuentes, esquemático y simulador de la pantalla
 └── docs/                       Guías, informe técnico, presentación y demostración en un solo archivo
 ```
 
