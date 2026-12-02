@@ -1,0 +1,29 @@
+N.A.V.I · Feria de Robótica · Grupo Editorial Amazonas · 3 de diciembre de 2026
+Categoría 6: Innovación Tecnológica con Impresión 3D
+
+01_Para_imprimir
+  NAVI_Informe_Tecnico_Feria_Amazonas.pdf   Informe de 5 páginas (Art. 2.1). Imprimir a color, 2 o 3 copias.
+  Triptico_NAVI_v15_Feria_Amazonas.pdf      Tríptico A4 horizontal, a doble cara, volteo por el lado corto.
+  NAVI_Plan_de_presentacion.pdf             Guion de 3 minutos, preguntas del jurado y lista para llevar. Solo para el equipo.
+  Los .docx son las mismas versiones, editables en Word.
+
+02_Videos
+  1_NAVI_v15_anuncio.mp4                    "Cada mañana... Toca. Listo." con el lector v1.5. Para dejar en bucle.
+  2_NAVI_v15_tecnico_fondo_gris.mp4         Video técnico con los mecanismos. Para cuando llegue el jurado.
+  3_NAVI_original_anuncio.mp4               Anuncio del N.A.V.I original.
+  4_NAVI_animaciones_pantalla.mp4           Animaciones de la pantalla del lector.
+
+03_NAVI_v15_diseno_3D
+  navi_delta_v15.py                         Modelo paramétrico (CadQuery). Genera todas las piezas.
+  STL / STEP                                Piezas actuales y el ensamble completo.
+  Camas_Creator5Pro                         Las 6 camas en 3MF con los colores por cabezal.
+  Renders                                   Imágenes del modelo y la tapa antes y después del rediseño.
+  La tapa trasera ya tiene la rejilla nueva (hexágonos de 12 mm, paredes de 3 mm).
+  El ensamble STEP y los renders todavía muestran la rejilla anterior.
+
+04_PCB_baquelita_v15
+  Archivos para el láser (cobre y componentes), proyecto para EasyEDA y guía de fabricación.
+
+05_NAVI_original_ganador_KILLTRONIC
+  Copias sin cambios del proyecto que ganó KILLTRONIC 8.0: informe, tríptico, presentación,
+  video, modelo CAD (STL y STEP), vistas y fotos del prototipo.

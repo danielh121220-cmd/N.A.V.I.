@@ -215,11 +215,6 @@ def magnet_spots():
     return pts
 
 
-def hex_prism(cx, cy, flat, z0, h):
-    r = flat / math.sqrt(3)
-    return cq.Workplane("XY").workplane(offset=z0).center(cx, cy).polygon(6, 2 * r).extrude(h)
-
-
 def reader_body():
     s = outline(0, 0, D)
     s = s.faces("<Z").edges().fillet(5.0)
@@ -388,19 +383,20 @@ def door():
         lip = lip.cut(box(x, T + 2.2, D - 3.0, 27.0, 6.0, 3.1))
     lip = lip.cut(hinge_web_clear())
     p = p.union(lip)
-    hexes = None
-    flat, pitch = 7.2, 8.6
+    flat, pitch = 12.0, 15.0
+    r = flat / math.sqrt(3)
     cy0 = 46.0
-    for j in range(-6, 16):
-        for i in range(-12, 13):
+    pts = []
+    for j in range(-6, 14):
+        for i in range(-9, 10):
             x = i * pitch + (pitch / 2 if j % 2 else 0)
             y = cy0 + j * pitch * math.sqrt(3) / 2
-            if not inside_vent(x, y):
-                continue
-            hx = hex_prism(x, y, flat, D - 1, DOOR + 2)
-            hexes = hx if hexes is None else hexes.union(hx)
-    if hexes is not None:
-        p = p.cut(hexes)
+            vs = [(x + r * math.cos(math.radians(60 * k)), y + r * math.sin(math.radians(60 * k))) for k in range(6)]
+            if inside_vent(x, y) and all(inside_vent(vx, vy) for vx, vy in vs):
+                pts.append((x, y))
+    if pts:
+        panal = cq.Workplane("XY").workplane(offset=D - 1).pushPoints(pts).polygon(6, 2 * r).extrude(DOOR + 2)
+        p = p.cut(panal)
     for (x, y) in magnet_spots():
         p = p.cut(disc(x, y, D - 0.01, 3.15, 3.0 - 0.6 + 0.01))
     for (x, y) in DOOR_MAG:
